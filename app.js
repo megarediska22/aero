@@ -17,8 +17,8 @@ const out=v=>'<p class=line><output>'+esc(v)+'</output>'+button('Копиров�
 function save(data,name){let a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
 function raw(k){return Uint8Array.from(atob(localDocs[k]),x=>x.charCodeAt(0))}
 function download(k){save(new Blob([raw(k)]),k+'.docx')}
-const blank=n=>n===5?'A5':'A'+n+'-blank'
-async function blanks(){let z=new JSZip;if(!local&&!localDocs.A5)z.file('A5-study.docx',raw('A5-study'));for(let n of docs)if(localDocs[blank(n)])z.file(blank(n)+'.docx',raw(blank(n)));save(await z.generateAsync({type:'blob'}),'Бланки.zip')}
+const blank=n=>n===5?(localDocs.A5?'A5':'A5-study'):'A'+n+'-blank'
+async function blanks(){let z=new JSZip;for(let n of docs)if(localDocs[blank(n)])z.file(blank(n)+'.docx',raw(blank(n)));save(await z.generateAsync({type:'blob'}),'Бланки.zip')}
 const upload='<label>Оригинал А5 из приложения 5 · выбери свою копию DOCX<input type=file accept=".docx" onchange="loadA5(this)"></label>'
 const order=id=>'<label>Порядок чисел <select id="'+id+'"><option value="">Выбери порядок</option><option value="lat">Широта, долгота</option><option value="lon">Долгота, широта</option></select></label>'
 function bad(s){throw Error(s)}
@@ -99,12 +99,12 @@ function draw(){
 function rowsUI(){el('vertices').innerHTML=points.map((v,i)=>'<div class=line>'+(i+1)+'<input aria-label="Вершина '+(i+1)+'" value="'+esc(v)+'" oninput="points['+i+']=this.value;draw()">'+button('↑','move('+i+',-1)')+button('↓','move('+i+',1)')+button('×','move('+i+',0)')+'</div>').join('');draw()}
 function move(i,d){if(!d)points.splice(i,1);else if(i+d>=0&&i+d<points.length)[points[i],points[i+d]]=[points[i+d],points[i]];rowsUI()}
 function add(){points.push(...(el('batch').value.trim()||'').split(/\n+/));el('batch').value='';rowsUI()}
-function transfer(){let k=el('preset').value;if(zoneOK&&k!=='dd'){el(k).value=zoneOK;location.hash='form';review();setTimeout(()=>el(k).focus(),60)}}
+function transfer(){let k=el('preset').value;if(zoneOK&&k!=='dd'){el(k).value=zoneOK;backToArea();setTimeout(()=>el(k).focus(),60)}}
 const fields={
  'Общие данные · карточка задания':[
  ['id','Номер участника','07','567'],['plane','Количество, тип, учётный и заводской номера, максимальная масса','1 Образец TEST42 MAKET8 5 кг','56'],['work','Вид работ','аэросъёмка','56'],['goal','Цель','ортофотоплан','56'],['dep','Точка взлёта · DDMMSSNDDDMMSSЕ','010100N0040100E','567'],['dest','Точка посадки · тот же формат','010100N0040100E','567'],['permit','Полученные разрешения · по решению эксперта','Решение Лист УЧ1','67']],
  'А5 · муниципальный регламент и исходный бланк':[
- ['city','Город в шапке','Лист'],['place','Муниципальное образование','Лист'],['who','От заявителя','Учебный макет'],['tel','Телефон / факс','000'],['area','Район по муниципальной форме','Город Лист, контур по заданию'],['begin','Дата, начало и часовой пояс','10.02.2027 11:15 UTC+3'],['end','Дата, окончание и резерв','10.02.2027 12:45 UTC+3, резерв 11.02'],['extra','Приложения по регламенту','Нет по условию'],['sign','Дата и расшифровка · без настоящей подписи','01.02.2027 PILOT']],
+ ['city','Адресат А5 · полное обращение','В администрацию города Лист'],['place','Муниципальное образование','Лист'],['who','От заявителя','Учебный макет'],['tel','Телефон / факс','000'],['area','Район по муниципальной форме','Город Лист, контур по заданию'],['begin','Дата, начало и часовой пояс','10.02.2027 11:15 UTC+3'],['end','Дата, окончание и резерв','10.02.2027 12:45 UTC+3, резерв 11.02'],['extra','Приложения по регламенту','Нет по условию'],['sign','Дата и расшифровка · без настоящей подписи','01.02.2027 PILOT']],
  'А6 · представление, приказ №110 п. 7':[
  ['centre','Центр, режим и ближайший объект','Начальнику РЦ Макет, МР, город Лист'],['people','Разработчик и руководитель · роли и контакты','Участник PILOT 000, руководитель LEAD 001'],['a6','Граница · градусы, минуты, секунды','010000N0040000E …'],['days','Основные, резервные даты и часы UTC','10.02.2027, резерв 11.02, 08:15–09:45 UTC'],['limits','Высоты, ограничения и дополнительные сведения','180–300 м AMSL, ограничения по ТЗ']],
  'А7 · план, Табель №15 и Excel 72–90':[
@@ -112,7 +112,7 @@ const fields={
 const all=Object.entries(fields).flatMap(([title,a])=>a.map(([k,t,h,s])=>[k,t,h,s||title[1]]))
 function values(){return Object.fromEntries(all.map(([k])=>[k,el(k).value.trim()]))}
 function issues(k,v){
- if(!v)return 'Заполни или отметь, что нужно уточнить'
+ if(!v)return 'Заполни по заданию'
  let p={id:/^\d{1,5}$/,time:/^(?:[01]\d|2[0-3])[0-5]\d$/,duration:/^(?!0000)\d\d[0-5]\d$/,kind:/^FPL$/,from:/^[A-Z]{4}$/,to:/^[A-Z]{4}$/,date:/^\d{6}$/}
  if(p[k]&&!p[k].test(v))return 'Проверь формат'
  if(k==='date'){let d=new Date(Date.UTC(2000+ +v.slice(0,2),+v.slice(2,4)-1,+v.slice(4)));if(d.toISOString().slice(2,10).replaceAll('-','')!==v)return 'Нет такой даты'}
@@ -124,25 +124,27 @@ function issues(k,v){
 }
 function mapped(v){
  return [
- {0:'В администрацию города '+v.city,1:'от '+v.who,5:'',6:'Телефон/факс '+v.tel,8:v.place,11:v.work,14:'с целью '+v.goal,17:'на воздушном судне '+v.plane,21:v.area,24:v.dep,27:v.dest,30:'Начало '+v.begin,31:'Окончание '+v.end,34:v.extra,36:v.sign},
+ !localDocs.A5?{3:v.city,5:v.who+' · '+v.tel,7:v.work+' · '+v.goal,9:v.plane,11:v.place+' · '+v.area,13:v.dep+' → '+v.dest,15:v.begin+' — '+v.end,17:v.extra,19:v.sign}:{0:v.city,1:'от '+v.who,5:'',6:'Телефон/факс '+v.tel,8:v.place,11:v.work,14:'с целью '+v.goal,17:'на воздушном судне '+v.plane,21:v.area,24:v.dep,27:v.dest,30:'Начало '+v.begin,31:'Окончание '+v.end,34:v.extra,36:v.sign},
  {4:v.centre,6:v.people,8:[v.work,v.goal,v.plane].join('. '),10:v.a6+' · ТВ '+v.dep+' · ТП '+v.dest,12:v.days,14:v.limits,16:v.permit},
  {4:v.kind+' '+v.call,6:v.equipment,8:v.from+v.time+' '+v.to+v.duration,10:v.level+' '+v.a7,12:'DEP/'+v.dep+' DEST/'+v.dest+' DOF/'+v.date+' TYP/'+v.typ,14:'OPR/'+v.opr+' ORGN/'+v.org,16:'RMK/'+v.rmk+' PERM/'+v.permit,18:v.other}]
 }
 function review(){
  let v=values();el('approve').checked=false
+ el('mode').textContent=localDocs.A5?'А5 · проверенный оригинал, экспорт в копию':'А5 · учебная карточка'
+ el('summary').textContent='Участник № '+(v.id||'—')+' · А5: '+(v.city||'—')+' · А6: '+(v.centre||'—')+' · А7: адресат проверяется отдельно, в макете поля нет.'
  for(let [k] of all)el(k+'error').textContent=v[k]?issues(k,v):''
  el('preview').innerHTML=docs.map(n=>{
  let errors=all.filter(([k,,,s])=>s.includes(n)&&issues(k,v[k])).map(x=>x[1])
- return '<article><label><input id="choose'+n+'" type=checkbox '+(errors.length||!localDocs[blank(n)]?'':'checked')+'> А'+n+' · '+names(n)+'</label><small class=err>'+(!localDocs[blank(n)]?'Загрузи бланк. ':'')+(errors.length?'Проверь поля · '+errors.join(', '):'')+'</small>'+box('Сверить значения',Object.values(mapped(v)[n-5]).map(x=>'<p>'+esc(x)+'</p>').join(''))+button('Скачать готовый Word','generate(['+n+'])')+'</article>'
+ return '<article><label><input id="choose'+n+'" type=checkbox '+(errors.length||!localDocs[blank(n)]?'':'checked')+'> А'+n+' · '+names(n)+(n===5&&localDocs.A5?' · оригинал':' · учебный макет')+'</label><small class=err>'+(!localDocs[blank(n)]?'Загрузи бланк. ':'')+(errors.length?'Проверь поля · '+errors.join(', '):'')+'</small>'+box('Сверить значения',Object.values(mapped(v)[n-5]).map(x=>'<p>'+esc(x)+'</p>').join(''))+button('Сформировать Word из введённых данных','generate(['+n+'])')+'</article>'
  }).join('')
 }
-async function loadA5(input){let f=input.files[0];if(!f)return;let b=await f.arrayBuffer(),hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),v=>v.toString(16).padStart(2,'0')).join('');if(hash!=='d5176509396b1e48a68db0e610f7c02895b3ed870a6d74d4b83ed4dd34f3ec19')return msg('Нужен оригинал А5 из приложения 5');localDocs.A5=btoa(Array.from(new Uint8Array(b),x=>String.fromCharCode(x)).join(''));review();msg('Бланк подключён')}
+async function loadA5(input){let f=input.files[0];if(!f)return;delete localDocs.A5;review();if(f.size>5000000)return msg('Файл слишком большой');let b=await f.arrayBuffer(),hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),v=>v.toString(16).padStart(2,'0')).join('');if(hash!=='d5176509396b1e48a68db0e610f7c02895b3ed870a6d74d4b83ed4dd34f3ec19')return msg('Версия не поддерживается. Выбрана учебная А5');localDocs.A5=btoa(Array.from(new Uint8Array(b),x=>String.fromCharCode(x)).join(''));review();msg('Бланк подключён')}
 async function word(n,v){
  let z=await JSZip.loadAsync(raw(blank(n))),path='word/document.xml',xml=new DOMParser().parseFromString(await z.file(path).async('string'),'application/xml'),ps=xml.getElementsByTagNameNS('*','p')
  for(let [i,val] of Object.entries(mapped(v)[n-5])){
  let p=ps[i],ts=[...p.getElementsByTagNameNS('*','t')],old=ts.map(t=>t.textContent).join('')
  if(!ts.length)bad('Не совпадает структура бланка')
- ts.forEach(t=>t.textContent='');ts[0].textContent=(n===5&&i==='8'?old.replace(/_+$/,'')+' ':'')+val.replace(/\s+/g,' ')
+ ts.forEach(t=>t.textContent='');ts[0].textContent=(n===5&&localDocs.A5&&i==='8'?old.replace(/_+$/,'')+' ':'')+val.replace(/\s+/g,' ')
  }
  z.file(path,new XMLSerializer().serializeToString(xml));return z.generateAsync({type:'uint8array',compression:'DEFLATE'})
 }
@@ -156,13 +158,51 @@ async function generate(ns,zip=false){
  }catch(e){msg(e.message)}
 }
 const selected=()=>docs.filter(n=>el('choose'+n).checked)
+const sky=external('https://skyarc.ru/','Открыть Небосвод')
+const guide=box('Как определить адресата документа через Небосвод','<p>1. Перемести карту к территории задания. Меняй масштаб + и −, сверь координаты DMS и границы с ТЗ.</p><p>2. Изучи доступные обозначения зон и сведения об объектах. Если видишь название организации, запиши его для проверки. Отображение компетентного адресата на карте не подтверждено.</p><p>3. Проверь полномочия и обращение по регламенту муниципалитета для А5, центр и режим по сведениям ОрВД для А6. Отдельно уточни получателя FPL. Перенеси подтверждённые названия в шаг 6. Не создавай полёт и не подавай заявку.</p>')
+function usePoint(i){
+ try{el(i?'dest':'dep').value=fmt(parse(el('pair').value,el('ord').value),'point');backToArea()}catch(e){msg(e.message)}
+}
+function backToArea(){review();location.hash='form';setTimeout(()=>nextStep(4),60)}
+function both(){
+ try{
+ let a=polygon(points.map(x=>parse(x,el('zord').value)))
+ let v=a.map(p=>fmt(p,'a6')).join(' '),w='/ZONA '+a.map(p=>fmt(p,'a7')).join(' ')+'/'
+ if(issues('a6',v)||issues('a7',w))bad('После округления контур недопустим')
+ el('a6').value=v;el('a7').value=w;backToArea()
+ }catch(e){msg(e.message)}
+}
+function nextStep(n){let d=el('step'+n);d.open=true;d.scrollIntoView()}
+function workspace(){
+ const steps=[
+ ['Исходные данные','id work goal'],
+ ['Сведения о заявителе','who tel'],
+ ['Сведения о воздушном судне','plane call equipment typ'],
+ ['Территория и координаты','place area dep dest a6 a7 from to level'],
+ ['Дата и время','begin end days date time duration'],
+ ['Адресат и дополнительные сведения','city centre people limits permit extra sign kind opr org rmk other']]
+ const format={id:'1–5 цифр для имени файла',dep:'Широта и долгота до секунд',dest:'Широта и долгота до секунд',from:'4 латинские буквы',to:'4 латинские буквы',kind:'Для задания А7 — FPL',date:'6 цифр, год с 2000',time:'4 цифры UTC',duration:'4 цифры, ненулевая длительность',a6:'Замкни первой точкой через пробел',a7:'Сверь замыкание и округление до минут'}
+ return '<h1>Подготовка комплекта документов</h1><small>Только вымышленные данные. Обязательность относится к учебному экспорту. Не подставляй догадки. Данные не сохраняются сайтом.</small><b id=mode></b>'+box('Свой оригинал А5 · необязательно',upload+'Обработка на устройстве. Поддерживается только точная версия приложения 5. '+button('Использовать учебную А5',"delete localDocs.A5;document.querySelector('#page-form input[type=file]').value='';review()"))+'<form id=dataform autocomplete=off onsubmit="return false">'+steps.map(([title,keys],i)=>
+ '<details id=step'+(i+1)+(i?'':' open')+'><summary>'+(i+1)+' · '+title+'</summary>'+(i===3?'<p>'+link('convert','Перевести точку')+' · '+link('zone','Вставить вершины для А6 и А7')+'</p>':i===4?link('tools','Время и единицы'):i===5?sky+guide:'')+'<div class=grid>'+keys.split(' ').map(key=>{
+ let [k,t,h,d]=all.find(x=>x[0]===key)
+ return '<label>'+t+(k==='a6'||k==='a7'?'<textarea rows=3 id='+k+'></textarea>':'<input id='+k+'>')+'<small>Нужно для '+[...d].map(n=>'А'+n).join(', ')+' · '+(format[k]||'Текст по заданию или форме')+'<br>Пример · '+h+'</small><small class=err id='+k+'error></small></label>'
+ }).join('')+'</div>'+(i<5?button('Далее →','nextStep('+(i+2)+')'):link('ready','Проверить'))+'</details>').join('')+'</form>'+link('ready','7–8 · Проверить и сформировать Word')+' '+button('Очистить всё',"if(confirm('Очистить ввод и отключить бланк?')){el('dataform').reset();location.reload()}")
+}
+function toolsPage(){
+ return '<h1>Время и единицы</h1><article oninput="calc()"><input type=datetime-local id=when><label>Смещение от UTC в часах, например 3 или 5.5<input type=number step=any id=offset></label><select id=dir><option>Местное → UTC</option><option>UTC → местное</option></select><p id=clock></p><label>Величина<input type=number step=any id=amount></label><select id=unit><option value="0.3048">Футы → м</option><option value="1852">Морские мили → м</option><option value="1.852">Узлы → км/ч</option><option value="3.6">м/с → км/ч</option></select><p id=converted></p>'+external('https://www.nist.gov/document/2023-nist-handbook-133-appendix-e-pdf#page=25','NIST · единицы')+'</article><article>FPL — представленный план полёта. SHR — сообщение для шаров-зондов и пилотируемых аэростатов. Для А7 нужен FPL. Не путай длительность с часами посадки, DOF с местной датой, минуты с секундами.</article>'+link('form','К данным')
+}
+function calc(){
+ let m=el('offset').valueAsNumber*60,t=Date.parse(el('when').value+'Z')
+ el('clock').textContent=Number.isFinite(t)&&Number.isInteger(m)&&m>=-720&&m<=840?new Date(t+(el('dir').selectedIndex?1:-1)*60000*m).toISOString().slice(0,16).replace('T',' ')+(el('dir').selectedIndex?' местное':' UTC'):'Проверь дату и смещение'
+ el('converted').textContent=el('amount').value?+(el('amount').valueAsNumber*el('unit').value).toFixed(6):''
+}
 const pages={
 plan:'<b>МОДУЛЬ А　 /　18 БАЛЛОВ　 /　150 МИН</b><h1>Планирование авиационных работ</h1><p>77 критериев · <a href="#files">Документы</a> · <a href="#rules">Небосвод и Planner</a> · <a href="#check">Сдача</a></p><details><summary>Расчёты и координаты</summary>Масштаб снимка на земле (м/пикс.) ≈ высота над поверхностью × размер пикселя матрицы / фокусное расстояние (последние два в одинаковых единицах). Шаг = размер покрытия по оси × (1 − перекрытие / 100). Время участка = длина / путевая скорость. Учитывай повороты отдельно. 12,5° N = 12°30,0′ N = 12°30′00″ N. Для А6 проверь секунды, для /ZONA в А7 — минуты.</details><p>Сначала три проекта в Planner и ГИС, затем документы. Самостоятельно выбери район по ТЗ. Этот комплект ничего не отправляет.</p><div class=grid>'+plan+'</div>',
-files:'<h1>Документы · А5–А7</h1>'+button('Скачать бланки ZIP · '+('3'),"blanks()")+docs.map(n=>'<article><b>А'+n+' · '+groups[n-1][2]+' б.</b><h2>'+names(n)+'</h2><p>'+(n===5?'Заявление о выдаче разрешения на выполнение авиационных работ и полётов над территорией муниципального образования · приложение 5. На сайте — самостоятельная учебная карточка. Оригинал ищи в комплекте ФИРПО.':'Учебная реконструкция. Официальный DOCX этапа не получен.')+'</p>'+(localDocs[blank(n)]?button(n===5?'Скачать оригинальный бланк':'Скачать учебный бланк','download(\''+blank(n)+'\')'):button('Скачать бланк · учебный А5',"download('A5-study')")+box('Подключить оригинал',upload))+(localDocs['A'+n+'-sample']?button('Скачать заполненный пример','download(\'A'+n+'-sample\')'):'')+box('Как заполнить','<p>'+hints[n-1]+'</p>Пример «Лист» · 11:15 местного времени UTC+3 = 08:15 UTC. Диапазон 210–250 м AMSL внутри 180–300 м над средним уровнем моря. Уточни основания и поля по ТЗ. '+link('form','Подсказки для каждого поля'))+'<p>'+'Официальный источник · '+external([source,reg,fpl][n-5],['ФИРПО · требуется вход','Приказ №110 · п. 7','Бланк FPL · приложение 3, с.119'][n-5])+' · '+link('form','Заполнить автоматически')+'</p></article>').join(''),
-convert:`<h1>Конвертер координат</h1><article id="conv"><label>Исходная пара · широта и долгота<input id="pair" placeholder="−12.5; 44.75 или 12°30′S 44°45′E"></label>${order('ord')}<label>Десятичных знаков <select id=precision><option>2</option><option>4</option><option selected>6</option><option>8</option></select></label><small>Разделитель пары — ; или запятая с пробелом. Для десятичной запятой используй ; между числами. Знак минуса — юг или запад. 1° = 60′ = 3600″ угла, это не время UTC.</small><div id=result></div></article>`,
-zone:`<h1>Координаты зоны</h1><div class=grid><article>${order('zord')}<textarea id=batch rows=4 placeholder="Одна пара на строку · 01.25; 004.52"></textarea>${button('Добавить точки','add()')}<div id=vertices></div></article><article><select id=preset><option value=a6>А6 · до секунд</option><option value=a7>А7 · /ZONA до минут</option><option value=dd>Десятичные</option></select><p><button id=transfer class=hot onclick="transfer()">В документы</button></p><small>Схема, не карта. Замыкаем вывод первой точкой. Сравни округлённые вершины с исходными. Геометрия не подтверждает право на полёт. Для круга используй поле А7 по п. 67.</small><div id=shape></div></article></div>`,
-form:'<h1>Единая карточка</h1><p>Только вымышленные данные. Под каждым полем — пример. Все показанные для выбранного документа группы нужны для учебного экспорта. Если сведений нет, не угадывай их. Проверка ограничена форматами.</p>'+(!local?upload:'')+'<form id=dataform autocomplete=off>'+Object.entries(fields).map(([title,a])=>'<article><h2>'+title+'</h2><div class=grid>'+a.map(([k,t,h])=>'<label>'+t+(k==='a6'||k==='a7'?'<textarea rows=3 id='+k+'></textarea>':'<input id='+k+'>')+'<small>Например · '+h+'</small><small class=err id='+k+'error></small></label>').join('')+'</div></article>').join('')+'</form>'+button('Очистить карточку',"el('dataform').reset();review()")+'　'+link('ready','Проверить и скачать'),
-ready:'<h1>Проверка документов</h1><p>Предпросмотр значений без макета. Шаблоны А6 и А7 охватывают конкурсные группы, не полную подачу. Проверь в Word все строки, переносы, служебные поля и ограничения. '+link('form','Вернуться к полям')+'</p><div id=preview></div><label><input id=approve type=checkbox> Проверил значения. Это учебные документы.</label>'+button('Сформировать выбранные документы','generate(selected())')+button('Скачать комплект ZIP','generate(selected(),true)'),
+files:'<h1>Документы · А5–А7</h1>'+button('Скачать бланки ZIP · '+('3'),"blanks()")+docs.map(n=>'<article><b>А'+n+' · '+groups[n-1][2]+' б.</b><h2>'+names(n)+'</h2><p>'+(n===5?'Заявление о выдаче разрешения на выполнение авиационных работ и полётов над территорией муниципального образования · приложение 5. На сайте — самостоятельная учебная карточка. Оригинал ищи в комплекте ФИРПО.':'Учебная реконструкция. Официальный DOCX этапа не получен.')+'</p>' +button('Скачать пустой бланк',"download('"+(n===5?'A5-study':blank(n))+"')")+(localDocs['A'+n+'-sample']?button('Скачать заполненный учебный пример','download(\'A'+n+'-sample\')'):'')+box('Как заполнить','<p>'+hints[n-1]+'</p>Пример «Лист» · 11:15 местного времени UTC+3 = 08:15 UTC. Диапазон 210–250 м AMSL внутри 180–300 м над средним уровнем моря. Уточни основания и поля по ТЗ. '+link('form','Подсказки для каждого поля'))+'<p>'+'Официальный источник · '+external([source,reg,fpl][n-5],['ФИРПО · требуется вход','Приказ №110 · п. 7','Бланк FPL · приложение 3, с.119'][n-5])+' · '+link('form','Заполнить автоматически')+'</p></article>').join(''),
+convert:`<h1>Конвертер координат</h1><article id="conv"><label>Исходная пара · широта и долгота<input id="pair" placeholder="−12.5; 44.75 или 12°30′S 44°45′E"></label>${order('ord')}<label>Десятичных знаков <select id=precision><option>2</option><option>4</option><option selected>6</option><option>8</option></select></label><small>Разделитель пары — ; или запятая с пробелом. Для десятичной запятой используй ; между числами. Знак минуса — юг или запад. 1° = 60′ = 3600″ угла, это не время UTC.</small><button onclick="usePoint(0)">Взлёт → форма</button><button onclick="usePoint(1)">Посадка → форма</button><div id=result></div></article>`,
+zone:`<h1>Координаты зоны</h1><div class=grid><article>${order('zord')}<textarea id=batch rows=4 placeholder="Одна пара на строку · 01.25; 004.52"></textarea>${button('Добавить точки','add()')}<div id=vertices></div></article><article><select id=preset><option value=a6>А6 · до секунд</option><option value=a7>А7 · /ZONA до минут</option><option value=dd>Десятичные</option></select><p><button id=transfer class=hot onclick="transfer()">Перенести формат</button> <button onclick="both()">В А6 и А7 сразу</button></p><small>Схема, не карта. Замыкаем вывод первой точкой. Сравни округлённые вершины с исходными. Геометрия не подтверждает право на полёт. Для круга используй поле А7 по п. 67.</small><div id=shape></div></article></div>`,
+form:workspace(),
+ready:'<h1>7 · Проверка данных</h1><p id=summary></p><p>Предпросмотр значений без макета. Шаблоны А6 и А7 охватывают конкурсные группы, не полную подачу. Проверь в Word все строки, переносы, служебные поля и ограничения. '+link('form','Вернуться к полям')+'</p><div id=preview></div><h2>8 · Формирование документов</h2><label><input id=approve type=checkbox> Сверил адресатов, даты, границы и значения вручную. Это учебные документы.</label>'+button('Сформировать выбранные документы','generate(selected())')+button('Скачать комплект ZIP','generate(selected(),true)'),
 check:'<h1>Проверка перед сдачей</h1><article>'+['Рабочий стол / Конкурсант №___ / Модуль А. Уточни вложенность «на отправку» и расширения у эксперта.','Для каждого типа — метеообстановка, план работ KML и экспорт проекта. Planner 2.8 · Проект → Мои проекты → Экспорт .gcz.','Проверь измерение ветра до рабочей части и перед посадкой (радиус 500 м по строкам 19, 31, 43). Сверь метки и резервы, условия ТЗ и время с учётом погоды.','Проверь имена по КЗ · Конкурсант №___ (Заявление в администрацию), (Представление), (План полёта). DOCX выбран для тренировки.','Сверь окно UTC, сутки DOF/, вылет и длительность, обе высоты и весь контур. При округлении точек проверь границы повторно.','Сохрани и закрой копии до сигнала. В А эксперты закроют без сохранения. Ничего реально не отправляй.'].map(x=>'<label><input type=checkbox> '+x+'</label>').join('')+'</article>',
 rules:'<h1>Допуск и ресурсы</h1><article>КЗ §2.2 запрещает свои шаблоны, записи, телефон, личный ноутбук, USB, программируемые калькуляторы и внешние ресурсы вне исключений задания и инфраструктурного листа. Для А указаны сайты администраций и ovdrf.ru. Это не общее разрешение. Справочник, скачивание, расчёты и автозаполнение — только до соревнований без отдельного допуска. Региональный регламент Татарстана и правила о ранее созданных с ИИ материалах не подтверждены. ИИ во время работы сайта нет.</article>'+[ [source,'ФИРПО 2027'],[reg,'МР и ВР'],[fpl,'Табель №15'],['https://skyarc.ru/','Небосвод'],['https://ovdrf.ru/','Аэронавигация'],['https://download.geoscan.ru/site-files/planner/GCS_2.8_plane.pdf#page=63','Planner 2.8'],['https://www.agisoft.com/pdf/metashape-pro_2_3_en.pdf','Metashape 2.3']].map(([u,t])=>'<p>'+external(u,t)+'</p>').join('')+'В Небосводе изучи доступные слои, пересечения границ и названия зон. Орган муниципалитета проверь на сайте администрации, ответственного за зону и центр режима уточняй отдельно. Не создавай заявку.'
 }
@@ -171,7 +211,7 @@ extra.forEach(([m,t,w,d,v],i)=>pages[m]='<h1>'+m+' · '+t+'</h1><b>'+w+' б.　/
 pages.stop='<h1>СТОП</h1><article>Б — после заправки, В — после карты ГНСС, Г — после карты автопилота. Далее перед запросом подключения АКБ и после осмотров перед докладом о начале ИВП. Подними руку, объяви остановку, дождись реакции эксперта. Сверь полный порядок по выданному ТЗ.</article>'
 pages.radio='<h1>Радиообмен</h1><article>Приложение 4 · Проверь адресата и свой позывной. Сформулируй запрос, повтори полученные условия. «Ждите» — ожидание без разрешения. При ошибке произнеси «Поправка» и верное значение. Отработай в учебном диалоге без выхода в эфир.</article>'
 Object.assign(tabs,{stop:'СТОП',radio:'Радиообмен'})
-el('menu').innerHTML=link('plan','Модуль А')+extra.map(([m])=>link(m,'Модуль '+m)).join('')+link('stop','СТОП')+link('radio','Радиообмен')+link('files','Документы')+'<button id=find>Поиск</button>'
+pages.tools=toolsPage();tabs.tools='Расчёты';el('menu').innerHTML=link('tools','Расчёты')+link('plan','Модуль А')+extra.map(([m])=>link(m,'Модуль '+m)).join('')+link('stop','СТОП')+link('radio','Радиообмен')+link('files','Документы')+'<button id=find>Поиск</button>'
 el('find').onclick=()=>{el('menu').hidden=true;el('search').focus()}
 el('menu').onclick=e=>{if(e.target.tagName==='A')el('menu').hidden=true}
 el('nav').innerHTML=Object.entries(tabs).map(([k,t])=>link(k,t)).join('')
@@ -180,6 +220,7 @@ function route(){let k=decodeURIComponent(location.hash.slice(1));if(!Object.has
 el('hits').onclick=e=>{if(e.target.hash===location.hash)route()}
 el('search').oninput=e=>{let q=e.target.value.trim().toLowerCase();el('hits').innerHTML=q?Object.keys(pages).filter(k=>el('page-'+k).textContent.toLowerCase().includes(q)).map(k=>'<p>'+link(k,tabs[k]||'Модуль '+k)+'</p>').join('')||'Нет совпадений':''}
 el('page-plan').insertAdjacentHTML('afterbegin','<div class=quick>'+button('Все бланки ↓ ZIP','blanks()')+docs.map(n=>button('А'+n+' ↓ DOCX',"download('"+(n===5?'A5-study':blank(n))+"')")).join('')+'</div><small>Учебные формы · '+link('files','Примеры и инструкции')+'</small>')
+el('page-plan').insertAdjacentHTML('afterbegin','<div class=quick><a class=btn href="#form">Подготовка комплекта документов →</a>'+sky+' · '+link('tools','UTC и единицы')+'</div>'+guide)
 el('page-form').insertAdjacentHTML('afterbegin','<p>'+link('zone','Перенести границы из редактора')+' · '+link('ready','Предпросмотр')+'</p>')
 el('page-rules').insertAdjacentHTML('beforeend','<article>А5 · муниципальный регламент определяет формат и состав заявления. А6 · МР означает местный режим, ВР — временный. Для контура в представлении нужны и секунды. А7 · DEP и DEST — места вылета и назначения, DOF — дата UTC, TYP — тип, OPR — владелец, ORGN — контакты составителя, RMK — дополнительные сведения, PERM — разрешения. Проверь полные реквизиты площадки и поля 8–10, 15, 18, 19 с экспертом. Часы и длительность — разные величины.</article>')
 el('conv').oninput=convert;el('dataform').oninput=review;el('zord').onchange=el('preset').onchange=draw;window.onhashchange=route;route();review();draw()
