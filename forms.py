@@ -40,11 +40,23 @@ for n,key in enumerate(['A5-study','A6-blank','A7-blank'],5):
   line('Дата ____________     Подпись ____________     Ф.И.О. __________________')
  if n==7:
   line('ПРЕДСТАВЛЕННЫЙ ПЛАН ПОЛЕТА ВОЗДУШНОГО СУДНА (FPL)','title')
+  index=0
   def row(*labels):
+   global index
    table=d.add_table(rows=1,cols=len(labels));table.style='Table Grid'
-   for c,t in zip(table.rows[0].cells,labels):
+   table.autofit=False
+   sizes={0:[.22,.78],1:[.45,.55],2:[.27,.43,.30],3:[.51,.49]}.get(index,[1/len(labels)]*len(labels))
+   for j,(c,t) in enumerate(zip(table.rows[0].cells,labels)):
+    c.width=table.columns[j].width=Mm(178*sizes[j])
     line(t,'label',c)
-    c.add_paragraph('_'*(68//len(labels)))
+    value=c.add_paragraph()
+    if index in [5,7]:value.paragraph_format.space_after=Pt(16)
+    pre='(' if index in [1,2] and j==0 else '-' if 2<=index<=7 else ''
+    if pre:value.add_run(pre+' ')
+    value.add_run('_'*max(6,int(56*sizes[j])))
+    if index in [0,1,2,3,5,7,10,13] and j==len(labels)-1:
+     value.add_run((' )' if index in [7,13] else '')+' <<=')
+   index+=1
   row('Срочность','Адресат')
   row('Дата и время представления','Отправитель')
   row('3 Тип сообщения','7 Опознавательный индекс','8 Правила и тип полёта')

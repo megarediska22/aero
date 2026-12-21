@@ -18,3 +18,6 @@ for name in ['three','orig']:
   t=''.join(b.itertext());print(f,t.count('010000N0040000E'),t.count('0100N00400E'),len(b.findall('.//{*}tbl')))
   assert '010000N0040000E' in t and 'Лист' in t
   if n==7:assert 'DOF/270210' in t and t.count('0100N00400E')==2
+  if n==7:
+   assert t.count('<<=')==8 and 'C/ Командир' in t and ' ) <<=' in t.split('C/ Командир')[-1]
+  assert not any('AERO' in item for item in b.itertext())
