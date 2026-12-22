@@ -20,6 +20,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  for(const w of [360,412,1366]){
  await p.setViewportSize({width:w,height:850})
  await p.click('nav a[href="#learn"]')
+ await p.locator('#page-learn').waitFor({state:'visible'})
  if(w!==360)await p.screenshot({path:'.git/qa/learn-'+w+'.png'})
  await p.click('#page-learn .hot')
  for(const k of ['start','coordinates','sky','a2','a3','a4','papers','a5','a6','a7','reconcile','finish']){
